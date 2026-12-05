@@ -19,7 +19,7 @@ body{background:radial-gradient(ellipse 80% 40% at 50% 0%,#17254a 0%,transparent
 .card{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:12px 6px 12px;border-radius:20px;background:linear-gradient(160deg,rgba(24,34,60,.95),rgba(8,12,24,.97));border:1px solid var(--cc);box-shadow:0 0 22px -4px var(--cc),inset 0 0 26px -14px var(--cc);transition:box-shadow .4s,transform .4s}
 #c1{--cc:var(--c1)}#c2{--cc:var(--c2)}
 .card.lead{box-shadow:0 0 34px 0 var(--cc),inset 0 0 30px -10px var(--cc);transform:translateY(-2px)}
-.flag{display:grid;place-items:center;width:clamp(64px,19vw,84px);height:clamp(64px,19vw,84px);border-radius:50%;font-size:clamp(38px,11.5vw,52px);line-height:1;background:radial-gradient(circle,rgba(255,255,255,.16),rgba(255,255,255,.03) 62%,transparent 72%);border:2px solid var(--cc);box-shadow:0 0 22px var(--cc),inset 0 0 18px -4px var(--cc);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.flag{display:grid;place-items:center;width:clamp(64px,19vw,84px);height:clamp(64px,19vw,84px);border-radius:50%;overflow:hidden;font-size:clamp(38px,11.5vw,52px);line-height:1;background:radial-gradient(circle,rgba(255,255,255,.16),rgba(255,255,255,.03) 62%,transparent 72%);border:2px solid var(--cc);box-shadow:0 0 22px var(--cc),inset 0 0 18px -4px var(--cc);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}.flag img{width:100%;height:100%;object-fit:cover;display:block}
 .t{margin-top:7px;max-width:100%;padding:0 4px;font-size:clamp(10px,2.9vw,13px);color:#b6c4de;font-weight:800;letter-spacing:.8px;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .p{font-size:clamp(34px,10vw,48px);font-weight:900;line-height:1.05;letter-spacing:-1.5px;margin-top:2px;font-variant-numeric:tabular-nums;text-shadow:0 0 18px currentColor}
 .clock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
@@ -63,6 +63,21 @@ label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:750;
 select,input[type=color]{font:inherit;font-size:15px;padding:10px;border-radius:10px;border:1px solid #34476a;background:#070d19;color:#f4f7ff;width:100%;min-height:44px}
 input[type=color]{height:44px;padding:2px}
 .full{grid-column:1/-1}
+.combat{display:none;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.combat.show{display:grid}
+.combat button{min-width:0;min-height:58px;padding:8px 4px;font-size:12px;line-height:1.2;border:1px solid #ffffff22}
+.combat button span{display:block;font-size:22px;margin-bottom:3px}
+.combat .atk{background:linear-gradient(145deg,#c84b35,#8d203b)}
+.combat .special{background:linear-gradient(145deg,#6245db,#a12cbb)}
+.combat .dash{background:linear-gradient(145deg,#176cba,#17428d)}
+.combat .guard{background:linear-gradient(145deg,#168b83,#145a68)}
+.combat button:disabled{opacity:.4;filter:grayscale(.8)}
+.energyWrap{display:none;align-items:center;gap:8px;margin:8px 2px 0;color:#9fb6d8;font-size:10px;font-weight:800;letter-spacing:1px}
+.energyWrap.show{display:flex}
+.energyTrack{height:8px;flex:1;background:#101a2c;border:1px solid #29405f;border-radius:99px;overflow:hidden}
+.energyFill{height:100%;width:100%;background:linear-gradient(90deg,#4cc9ff,#a56bff);box-shadow:0 0 12px #8d6bff;transition:width .15s}
+.photoCredit{font-size:10px;color:#617493;text-align:center;margin:12px 0 0;line-height:1.5}
+@media(max-width:360px){.combat{gap:5px}.combat button{font-size:10px}}
 @media(max-width:360px){.brand p{display:none}.badge{display:none}.g{grid-template-columns:1fr}.hud{gap:5px}#tm{min-width:54px;padding:10px 5px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -80,19 +95,36 @@ input[type=color]{height:44px;padding:2px}
   </div>
   <div class="split"><div id="sf"></div><div id="si"></div></div>
   <div class="live"><div id="bm">⚔️ Battle starting…</div><div id="ld">⚖️ Balanced battle</div></div>
-  <div class="arena-label"><span><i class="live-dot"></i>Battle arena</span><span>Capture the most territory</span></div>
+  <div class="arena-label"><span><i class="live-dot"></i>Battle arena</span><span id="arenaHint">Capture the most territory</span></div>
   <div class="wrap">
     <canvas id="c" width="600" height="600" aria-label="Animated territory battle between two countries"></canvas>
     <div id="ov"><div id="wf"></div><div id="win"></div><div id="sc"></div><button id="again">🔁 Play again</button></div>
   </div>
   <div class="row"><button id="restart" class="primary">↻ Restart</button><button id="pause" class="secondary" type="button">⏸ Pause</button></div>
-  <p class="hint">⚡ Speed • 🛡️ Shield (tiles safe 8s) • ❄️ Freeze enemy 3s • 💣 Bomb (big instant capture). In Play mode, touch/drag the arena to steer Team 1.</p>
+  <div class="energyWrap" id="energyWrap"><span>TEAM 1 ENERGY</span><div class="energyTrack"><div class="energyFill" id="energyFill"></div></div><span id="energyText">100</span></div>
+  <div class="combat" id="combatControls">
+    <button class="atk" id="attackBtn"><span>👊</span>PUNCH</button>
+    <button class="special" id="specialBtn"><span>🔥</span>POWER SHOT</button>
+    <button class="dash" id="dashBtn"><span>💨</span>DASH</button>
+    <button class="guard" id="guardBtn"><span>🛡️</span>GUARD</button>
+  </div>
+  <p class="hint" id="gameHint">⚡ Speed • 🛡️ Shield • ❄️ Freeze • 💣 Bomb. In Play mode, touch/drag the arena to steer Team 1.</p>
+  <p class="photoCredit">Football portraits: Wikimedia Commons contributors. Photos load from Wikimedia Commons and need an internet connection.</p>
 
   <details open>
-    <summary>⚙️ Settings (flag, area, time)</summary>
+    <summary>⚙️ Settings (mode, teams, arena, time)</summary>
     <div class="g">
-      <label>Team 1 country<select id="ca"></select></label>
-      <label>Team 2 country<select id="cb"></select></label>
+      <label class="full">Battle type<select id="battleMode">
+        <option value="territory">Territory Battle</option>
+        <option value="football">Football Players Battle</option>
+        <option value="survival">Survival / Health Battle</option>
+      </select></label>
+      <label id="typeALabel">Team 1 character type<select id="typeA"><option value="country">Country Flag</option><option value="player">Football Player</option></select></label>
+      <label id="typeBLabel">Team 2 character type<select id="typeB"><option value="country">Country Flag</option><option value="player">Football Player</option></select></label>
+      <label id="countryALabel">Team 1 country<select id="ca"></select></label>
+      <label id="countryBLabel">Team 2 country<select id="cb"></select></label>
+      <label id="playerALabel" hidden>Team 1 football player<select id="playerA"></select></label>
+      <label id="playerBLabel" hidden>Team 2 football player<select id="playerB"></select></label>
       <label>Team 1 color<input type="color" id="ka"></label>
       <label>Team 2 color<input type="color" id="kb"></label>
       <label>Shape (area)<select id="shape"></select></label>
@@ -124,6 +156,53 @@ const $ = id => document.getElementById(id);
   $(id).onchange = () => { $(k ? "kb" : "ka").value = C[$(id).value][2]; };
   $(k ? "kb" : "ka").value = C[k][2];
 });
+const FOOTBALLERS = [
+  ["Lionel Messi","🧑🏻‍🦱","#55a7ff","Leo Messi Argentina v Egypt 7 July 2026-1 (cropped).jpg","Bryan Berlin / CC BY-SA 4.0"],
+  ["Cristiano Ronaldo","🧑🏼‍🦰","#e84b4b","Cristiano Ronaldo Croatia v Portugal 2 July 2026-075 (cropped).jpg","Bryan Berlin / CC BY-SA 4.0"],
+  ["Neymar Jr.","🧑🏽‍🦱","#f2c14e","Neymar suit.jpg","Wikimedia Commons"],
+  ["Kylian Mbappé","🧑🏿‍🦱","#6b8cff","Kylian Mbappe France v Senegal 16 June 2026-391 (cropped).jpg","Bryan Berlin / CC BY-SA 4.0"],
+  ["Erling Haaland","👱🏻‍♂️","#70c98a","Erling Haaland Morocco v Norway 7 June 2026-51.jpg","Bryan Berlin / CC BY-SA 4.0"],
+  ["Vinícius Jr.","🧑🏾‍🦱","#c58bff","Vinicius Junior Brazil V Morocco 13 June 2026-94.jpg","Bryan Berlin / CC BY-SA 4.0"],
+  ["Mohamed Salah","🧔🏽","#d8894a","Mohamed salah.jpg","Saiflee100 / CC BY-SA 4.0"],
+  ["Robert Lewandowski","🧔🏻","#e5e5e5","Robert Lewandowski.jpg","Kroelleboelle / CC0"],
+  ["Ronaldinho","🧑🏽‍🦱","#ff8fba","Ronaldinho Gaúcho soccer star.jpg","Pascal Kirchmair / CC BY-SA 3.0"]
+];
+const playerImages = FOOTBALLERS.map(p => {
+  const img = new Image();
+  img.src = "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(p[3]) + "?width=420";
+  img.onload = () => { if (typeof draw === "function") draw(performance.now()); };
+  return img;
+});
+["playerA","playerB"].forEach((id,k) => {
+  $(id).innerHTML = FOOTBALLERS.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join("");
+  $(id).value = k ? 1 : 0;
+});
+function syncCharacterControls(){
+  const m = $("battleMode").value;
+  const a = m === "survival" ? $("typeA").value : (m === "football" ? "player" : "country");
+  const b = m === "survival" ? $("typeB").value : (m === "football" ? "player" : "country");
+  $("typeALabel").hidden = $("typeBLabel").hidden = m !== "survival";
+  $("countryALabel").hidden = a !== "country"; $("countryBLabel").hidden = b !== "country";
+  $("playerALabel").hidden = a !== "player"; $("playerBLabel").hidden = b !== "player";
+  $("arenaHint").textContent = m === "survival" ? "Survive and reduce opponent health" : "Capture the most territory";
+  $("gameHint").textContent = m === "survival" ? "💥 Collisions deal damage. First to 0 HP loses; highest health wins when time runs out." :
+    (m === "football" ? "⚽ Football players battle for territory. Collect power-ups and claim the arena." :
+    "⚡ Speed • 🛡️ Shield • ❄️ Freeze • 💣 Bomb. In Play mode, touch/drag the arena to steer Team 1.");
+}
+$("battleMode").addEventListener("change", syncCharacterControls);
+$("typeA").addEventListener("change", syncCharacterControls);
+$("typeB").addEventListener("change", syncCharacterControls);
+function syncCombatControls(){
+  const active = $("battleMode").value === "survival";
+  $("combatControls").classList.toggle("show", active && $("mode").value === "play");
+  $("energyWrap").classList.toggle("show", active && $("mode").value === "play");
+  $("gameHint").textContent = active
+    ? ($("mode").value === "play" ? "👊 Punch • 🔥 Power Shot • 💨 Dash • 🛡️ Guard. Drag the arena to steer Team 1; use the action buttons to fight." : "🤖 Both fighters use attacks, special shots, dodges and guards automatically.")
+    : ($("battleMode").value === "football" ? "⚽ Real player portraits battle for territory. Collect power-ups and claim the arena." : "⚡ Speed • 🛡️ Shield • ❄️ Freeze • 💣 Bomb. In Play mode, touch/drag the arena to steer Team 1.");
+}
+$("battleMode").addEventListener("change", syncCombatControls);
+$("mode").addEventListener("change", syncCombatControls);
+syncCharacterControls(); syncCombatControls();
 // ---------- 20 shapes (raw points; auto-fit to the canvas so they never overflow) ----------
 const PI = Math.PI;
 const reg = (n, rot, sx = 1, sy = 1) => Array.from({ length: n }, (_, i) => { const a = rot + i * 2 * PI / n; return [Math.cos(a) * sx, Math.sin(a) * sy]; });
@@ -192,15 +271,36 @@ function wall(b){
 const dark = h => { const n = parseInt(h.slice(1), 16); return `rgb(${(n >> 16) * .2 | 0},${(n >> 8 & 255) * .2 | 0},${(n & 255) * .2 | 0})`; };
 const vis = h => { const n = parseInt(h.slice(1), 16), l = ((n >> 16) * .3 + (n >> 8 & 255) * .6 + (n & 255) * .1) / 255; return l < .3 ? "#bbb" : h; };
 let cfg, grid, B, orbs = [], fx = [], fl, tgt = null, mode, diff, left, orbT, over, raf, last, cnt = [0, 0], paused = false, sv = [50, 50], tp = [50, 50], mk0 = "";
+let battleMode = "territory", health = [100,100], damageCooldown = 0;
+let energy = [100,100], punchCD = [0,0], specialCD = [0,0], dashTimer = [0,0], guardTimer = [0,0], invuln = [0,0], projectiles = [], actionQueue = [null,null];
 
 function reset(){
-  const a = C[$("ca").value], b = C[$("cb").value];
-  cfg = { n: [a[0], b[0]], e: [a[1], b[1]], col: [$("ka").value, $("kb").value],
+  battleMode = $("battleMode").value;
+  const pickCharacter = (side) => {
+    const type = battleMode === "football" ? "player" : (battleMode === "survival" ? $("type"+side).value : "country");
+    if (type === "player") { const idx = +$("player"+side).value, p = FOOTBALLERS[idx]; return {name:p[0], emoji:p[1], color:p[2], player:true, playerIndex:idx}; }
+    const c = C[+$("c"+side.toLowerCase()).value]; return {name:c[0], emoji:c[1], color:c[2], player:false, playerIndex:-1};
+  };
+  const a = pickCharacter("A"), b = pickCharacter("B");
+  cfg = { n: [a.name, b.name], e: [a.emoji, b.emoji], player: [a.player, b.player], playerIndex: [a.playerIndex,b.playerIndex],
+          col: [battleMode === "football" || (battleMode === "survival" && $("typeA").value === "player") ? a.color : $("ka").value,
+       battleMode === "football" || (battleMode === "survival" && $("typeB").value === "player") ? b.color : $("kb").value],
           time: +$("time").value, sp: +$("spd").value, baseR: 48, boostR: 86, boostSec: 5, orbEvery: 5 };
   cfg.dk = cfg.col.map(dark);
-  $("nf").textContent = cfg.n[0]; $("ni").textContent = cfg.n[1]; $("fa").textContent = cfg.e[0]; $("fb").textContent = cfg.e[1];
+  $("nf").textContent = cfg.n[0]; $("ni").textContent = cfg.n[1];
+  [0,1].forEach(i => {
+    const el = $(i ? "fb" : "fa");
+    if (cfg.player[i]) el.innerHTML = `<img alt="${cfg.n[i]}" src="${playerImages[cfg.playerIndex[i]].src}">`;
+    else el.textContent = cfg.e[i];
+    el.style.fontSize = cfg.player[i] ? "12px" : "clamp(34px,10vw,48px)";
+  });
+  $("pf").textContent = battleMode === "survival" ? "100 HP" : "50%";
+  $("pi").textContent = battleMode === "survival" ? "100 HP" : "50%";
+  $("fa").title = cfg.n[0]; $("fb").title = cfg.n[1];
+  $("arenaHint").textContent = battleMode === "survival" ? "Survive and reduce opponent health" : "Capture the most territory";
   const rs = document.documentElement.style; rs.setProperty("--c1", vis(cfg.col[0])); rs.setProperty("--c2", vis(cfg.col[1]));
-  sv = [50, 50]; tp = [50, 50]; mk0 = ""; $("ov").querySelectorAll(".cf").forEach(n => n.remove());
+  sv = [50, 50]; tp = [50, 50]; mk0 = ""; health = [100,100]; damageCooldown = 0;
+  energy = [100,100]; punchCD = [0,0]; specialCD = [0,0]; dashTimer = [0,0]; guardTimer = [0,0]; invuln = [0,0]; projectiles = []; actionQueue = [null,null]; $("ov").querySelectorAll(".cf").forEach(n => n.remove());
   $("pf").style.color = vis(cfg.col[0]); $("pi").style.color = vis(cfg.col[1]);
   $("sf").style.background = cfg.col[0]; $("si").style.background = cfg.col[1];
   P = fit(SH[$("shape").value]);
@@ -216,7 +316,9 @@ function reset(){
   B = [mk(pick(S / 2 - 130, S / 2), 0), mk(pick(S / 2 + 130, S / 2), 1)];
   orbs = []; fx = []; ccd = 0; fl = Array.from({ length: N }, () => new Array(N).fill(0)); mode = $("mode").value; diff = +$("diff").value; tgt = null;
   cv.style.touchAction = mode === "play" ? "none" : "manipulation";
+  syncCombatControls();
   left = cfg.time; orbT = cfg.orbEvery; over = false; paused = false;
+  if (battleMode === "survival") { orbs = []; }
   $("pause").textContent = "⏸ Pause";
   $("ov").classList.remove("show");
   cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
@@ -266,8 +368,9 @@ function clash(){
   const nx = dx / d, ny = dy / d, ov = R2 - d, af = a.freeze > 0, bf = b.freeze > 0;
   const wa = af ? 0 : (bf ? 1 : .5), wb = bf ? 0 : (af ? 1 : .5);   // frozen ball acts like a wall
   a.x -= nx * ov * wa; a.y -= ny * ov * wa; b.x += nx * ov * wb; b.y += ny * ov * wb;
+  let rel = 0;
   if (!af && !bf){
-    const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;           // closing speed along the contact line
+    rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;           // closing speed along the contact line
     if (rel > 0){ a.vx -= rel * nx; a.vy -= rel * ny; b.vx += rel * nx; b.vy += rel * ny; }
   } else {
     if (!af){ const v = a.vx * nx + a.vy * ny; if (v > 0){ a.vx -= 2 * v * nx; a.vy -= 2 * v * ny; } }
@@ -275,13 +378,107 @@ function clash(){
   }
   if (ccd <= 0){
     ccd = .18;
+    if (battleMode === "survival") {
+      // Contact is only a physical bounce. HP changes only when an attack lands.
+      a.vx -= nx * 1.8; a.vy -= ny * 1.8; b.vx += nx * 1.8; b.vy += ny * 1.8;
+      fx.push({x:a.x+nx*26,y:a.y+ny*26,t:performance.now(),c:"#ffdf70",r:58});
+    }
     snd(110, .2, "sawtooth", .12); snd(720, .06, "square", .05);
     fx.push({ x: a.x + nx * 26, y: a.y + ny * 26, t: performance.now(), c: "#ffffff", r: 45 });
     if (navigator.vibrate) navigator.vibrate(30);
   }
 }
+
+function angleGap(a,b){ return Math.atan2(Math.sin(a-b),Math.cos(a-b)); }
+function damageFighter(target, amount, attacker, x, y){
+  if (invuln[target] > 0) {
+    fx.push({x,y,t:performance.now(),c:"#6deaff",r:35});
+    snd(740,.07,"triangle",.05);
+    return false;
+  }
+  const reduced = guardTimer[target] > 0 ? Math.max(1,Math.round(amount*.18)) : amount;
+  health[target] = Math.max(0, health[target] - reduced);
+  const foe = B[target], src = B[attacker], dx = foe.x-src.x, dy = foe.y-src.y, d = Math.hypot(dx,dy)||1;
+  foe.vx += dx/d * (guardTimer[target] > 0 ? 1.2 : 4.8);
+  foe.vy += dy/d * (guardTimer[target] > 0 ? 1.2 : 4.8);
+  fx.push({x,y,t:performance.now(),c:guardTimer[target] > 0 ? "#63dfff" : "#ffb34d",r:reduced*4+35});
+  $("pf").textContent = Math.ceil(health[0]) + " HP";
+  $("pi").textContent = Math.ceil(health[1]) + " HP";
+  $("bm").textContent = guardTimer[target] > 0 ? "🛡️ Guard absorbed most of the hit!" : "💥 " + cfg.n[attacker] + " landed a hit!";
+  $("ld").textContent = cfg.n[target] + " -" + reduced + " HP";
+  $("ld").style.setProperty("--lc",cfg.col[attacker]);
+  snd(guardTimer[target] > 0 ? 520 : 170,.16,guardTimer[target] > 0 ? "triangle" : "sawtooth",.1);
+  if (navigator.vibrate) navigator.vibrate(guardTimer[target] > 0 ? 18 : 55);
+  if (health[target] <= 0) finish();
+  return true;
+}
+function useAction(i, type){
+  if (over || battleMode !== "survival") return;
+  const b = B[i], foe = B[1-i], dx=foe.x-b.x, dy=foe.y-b.y, dist=Math.hypot(dx,dy), ang=Math.atan2(b.vy,b.vx);
+  const targetAng=Math.atan2(dy,dx);
+  if (type === "punch" && punchCD[i] <= 0){
+    punchCD[i]=.62;
+    if (dist < 116 && Math.abs(angleGap(targetAng,ang)) < 1.05) {
+      damageFighter(1-i, 13, i, (b.x+foe.x)/2, (b.y+foe.y)/2);
+    } else {
+      fx.push({x:b.x+Math.cos(ang)*65,y:b.y+Math.sin(ang)*65,t:performance.now(),c:cfg.col[i],r:28});
+    }
+    snd(260,.07,"square",.06);
+  }
+  if (type === "special" && specialCD[i] <= 0 && energy[i] >= 35){
+    energy[i]-=35; specialCD[i]=1.15;
+    projectiles.push({x:b.x+Math.cos(ang)*49,y:b.y+Math.sin(ang)*49,vx:Math.cos(ang)*11,vy:Math.sin(ang)*11,owner:i,damage:24,life:1.5,color:cfg.col[i]});
+    fx.push({x:b.x+Math.cos(ang)*48,y:b.y+Math.sin(ang)*48,t:performance.now(),c:cfg.col[i],r:44});
+    snd(620,.16,"sawtooth",.08);
+  }
+  if (type === "dash" && energy[i] >= 20 && dashTimer[i] <= 0){
+    energy[i]-=20; dashTimer[i]=.24; invuln[i]=.38;
+    const a=Math.atan2(b.vy,b.vx); b.vx=Math.cos(a)*cfg.sp*2.9; b.vy=Math.sin(a)*cfg.sp*2.9;
+    fx.push({x:b.x,y:b.y,t:performance.now(),c:"#6deaff",r:62});
+    snd(420,.12,"triangle",.07);
+  }
+  if (type === "guard" && energy[i] >= 12 && guardTimer[i] <= 0){
+    energy[i]-=12; guardTimer[i]=1.25;
+    fx.push({x:b.x,y:b.y,t:performance.now(),c:"#6deaff",r:74});
+    snd(560,.12,"sine",.06);
+  }
+}
+function updateCombat(dt){
+  if (battleMode !== "survival") return;
+  for(let i=0;i<2;i++){
+    punchCD[i]=Math.max(0,punchCD[i]-dt); specialCD[i]=Math.max(0,specialCD[i]-dt);
+    dashTimer[i]=Math.max(0,dashTimer[i]-dt); guardTimer[i]=Math.max(0,guardTimer[i]-dt);
+    invuln[i]=Math.max(0,invuln[i]-dt);
+    energy[i]=Math.min(100,energy[i]+(guardTimer[i]>0?2.2:5.5)*dt);
+    const manual = i===0 && mode==="play";
+    if (!manual){
+      const b=B[i], f=B[1-i], d=Math.hypot(f.x-b.x,f.y-b.y);
+      if(d<105 && punchCD[i]<=0) useAction(i,"punch");
+      else if(d>100 && d<285 && energy[i]>=35 && specialCD[i]<=0 && Math.random()<.055) useAction(i,"special");
+      else if(d<145 && energy[i]>=20 && Math.random()<.018 && invuln[i]<=0) useAction(i,"dash");
+      else if(d<125 && energy[i]>=12 && guardTimer[i]<=0 && Math.random()<.012) useAction(i,"guard");
+    }
+  }
+  projectiles = projectiles.filter(p=>{
+    p.x+=p.vx; p.y+=p.vy; p.life-=dt;
+    const target=B[1-p.owner], d=Math.hypot(target.x-p.x,target.y-p.y);
+    if(d<48){
+      damageFighter(1-p.owner,p.damage,p.owner,p.x,p.y);
+      return false;
+    }
+    return p.life>0 && inPoly(p.x,p.y);
+  });
+  $("energyFill").style.width=energy[0]+"%";
+  $("energyText").textContent=Math.floor(energy[0]);
+  $("specialBtn").disabled=energy[0]<35 || specialCD[0]>0;
+  $("dashBtn").disabled=energy[0]<20 || dashTimer[0]>0;
+  $("guardBtn").disabled=energy[0]<12 || guardTimer[0]>0;
+  $("attackBtn").disabled=punchCD[0]>0;
+}
+
 function step(k, dt){
-  ccd -= dt;
+  ccd -= dt; damageCooldown = Math.max(0, damageCooldown - dt);
+  updateCombat(dt);
   B.forEach((b, i) => {
     ["boost", "shield", "freeze", "wcd"].forEach(s => { if (b[s] > 0) b[s] -= dt; });
     if (b.freeze <= 0){
@@ -292,16 +489,28 @@ function step(k, dt){
   clash(); B.forEach(wall);
   B.forEach((b, i) => {
     b.trail.push([b.x, b.y]); if (b.trail.length > 16) b.trail.shift();
-    paint(b, i);
-    orbs = orbs.filter(o => { if (Math.hypot(b.x - o.x, b.y - o.y) >= 40) return true; take(b, i, o.t); return false; });
+    if (battleMode !== "survival") {
+      paint(b, i);
+      orbs = orbs.filter(o => { if (Math.hypot(b.x - o.x, b.y - o.y) >= 40) return true; take(b, i, o.t); return false; });
+    }
   });
   orbT -= dt;
-  if (orbT <= 0 && orbs.length < 2){ const s = spots[Math.random() * spots.length | 0]; orbs.push({ x: s[0], y: s[1], t: PK[Math.random() * PK.length | 0] }); orbT = cfg.orbEvery; }
-  left -= dt; count();
+  if (battleMode !== "survival" && orbT <= 0 && orbs.length < 2){ const s = spots[Math.random() * spots.length | 0]; orbs.push({ x: s[0], y: s[1], t: PK[Math.random() * PK.length | 0] }); orbT = cfg.orbEvery; }
+  left -= dt;
+  if (battleMode === "survival") {
+    $("tm").textContent = Math.max(0, Math.ceil(left));
+    $("sf").style.width = health[0] + "%";
+    $("sf").style.background = cfg.col[0]; $("si").style.background = cfg.col[1];
+    $("pf").textContent = Math.ceil(health[0]) + " HP"; $("pi").textContent = Math.ceil(health[1]) + " HP";
+    $("bm").textContent = "⚔️ Attack, dodge and defend";
+    $("ld").textContent = "Team 1: " + Math.ceil(health[0]) + " HP  ·  Team 2: " + Math.ceil(health[1]) + " HP";
+    $("ld").style.setProperty("--lc","#ffcf70");
+  } else count();
   $("tm").classList.toggle("low", left <= 10);
   if (left <= 0){ finish(); snd(660, .5); }
 }
 function count(){
+  if (battleMode === "survival") return;
   cnt = [0, 0];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (act[y][x]) cnt[grid[y][x]]++;
   const tot = cnt[0] + cnt[1], pf = Math.round(cnt[0] / tot * 100);
@@ -310,6 +519,7 @@ function count(){
   $("tm").textContent = Math.max(0, Math.ceil(left));
 }
 function tick(){
+  if (battleMode === "survival") return;
   for (let k = 0; k < 2; k++){ sv[k] += (tp[k] - sv[k]) * .18; if (Math.abs(tp[k] - sv[k]) < .05) sv[k] = tp[k]; $(k ? "pi" : "pf").textContent = Math.round(sv[k]) + "%"; }
 }
 function hud(p){
@@ -333,11 +543,22 @@ function party(){
     s.style.cssText = "left:" + Math.random() * 100 + "%;background:" + cl[i % 5] + ";animation-delay:" + Math.random() * .9 + "s;animation-duration:" + (2 + Math.random() * 2) + "s"; o.appendChild(s); }
 }
 function finish(){
+  if (over) return;
   over = true;
-  const pf = Math.round(cnt[0] / (cnt[0] + cnt[1]) * 100), w = pf === 50 ? -1 : pf > 50 ? 0 : 1;
+  let w, result;
+  if (battleMode === "survival") {
+    w = health[0] === health[1] ? -1 : (health[0] > health[1] ? 0 : 1);
+    if (health[0] <= 0 && health[1] > 0) w = 1;
+    if (health[1] <= 0 && health[0] > 0) w = 0;
+    result = "Final health: " + cfg.n[0] + " " + Math.ceil(health[0]) + " HP  –  " + Math.ceil(health[1]) + " HP " + cfg.n[1];
+  } else {
+    const pf = Math.round(cnt[0] / Math.max(1, cnt[0] + cnt[1]) * 100);
+    w = pf === 50 ? -1 : pf > 50 ? 0 : 1;
+    result = cfg.e[0] + " " + cfg.n[0] + " " + pf + "%  –  " + (100 - pf) + "% " + cfg.n[1] + " " + cfg.e[1];
+  }
   $("wf").textContent = w < 0 ? "🤝" : cfg.e[w];
   $("win").textContent = w < 0 ? "It's a draw!" : "🏆 " + cfg.n[w] + " wins!";
-  $("sc").textContent = cfg.e[0] + " " + cfg.n[0] + " " + pf + "%  –  " + (100 - pf) + "% " + cfg.n[1] + " " + cfg.e[1];
+  $("sc").textContent = result;
   party();
   $("ov").classList.add("show");
 }
@@ -347,7 +568,7 @@ function draw(t){
   g.fillStyle = "#07070b"; g.fillRect(0, 0, S, S);
   g.save(); path(); g.clip();           // everything inside the arena is clipped: nothing can stick out
   g.fillStyle = "#000"; g.fillRect(0, 0, S, S);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+  if (battleMode !== "survival") for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
     if (!act[y][x]) continue;
     const o = grid[y][x];
     g.fillStyle = cfg.dk[o]; g.fillRect(x * CELL, y * CELL, CELL, CELL);
@@ -374,15 +595,46 @@ function draw(t){
   });
   fx = fx.filter(e => t - e.t < 600);
   fx.forEach(e => { const q = (t - e.t) / 600; g.save(); g.strokeStyle = e.c; g.globalAlpha = 1 - q; g.lineWidth = 4; g.beginPath(); g.arc(e.x, e.y, 20 + q * e.r, 0, 6.283); g.stroke(); g.restore(); });
+  projectiles.forEach(p=>{
+    g.save(); g.shadowColor=p.color; g.shadowBlur=26; g.fillStyle=p.color;
+    g.beginPath(); g.arc(p.x,p.y,13+Math.sin(t/45)*2,0,6.283); g.fill();
+    g.strokeStyle="#fff"; g.lineWidth=2; g.beginPath(); g.arc(p.x,p.y,18,0,6.283); g.stroke(); g.restore();
+  });
   B.forEach((b, i) => {
     const R = b.boost > 0 ? cfg.boostR : cfg.baseR;
     g.save(); path(); g.clip();
     b.trail.forEach((p, j) => { const q = j / b.trail.length; g.globalAlpha = q * .35; g.fillStyle = "#fff"; g.beginPath(); g.arc(p[0], p[1], 2 + 6 * q, 0, 6.283); g.fill(); });
     if (b.boost > 0){ g.globalAlpha = .6; g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(b.x, b.y, R, 0, 6.283); g.stroke(); }
     g.restore();
+    const isPlayerPortrait = cfg.player[i] && playerImages[cfg.playerIndex[i]] && playerImages[cfg.playerIndex[i]].complete && playerImages[cfg.playerIndex[i]].naturalWidth > 0;
+    const portraitRadius = isPlayerPortrait ? 52 : 42;
+    if (battleMode === "survival") {
+      g.save(); g.strokeStyle = cfg.col[i]; g.lineWidth = 4; g.shadowColor = cfg.col[i]; g.shadowBlur = 12;
+      g.globalAlpha = .65; g.beginPath(); g.arc(b.x, b.y, (isPlayerPortrait ? 63 : 49) + Math.sin(t/130)*2, 0, 6.283); g.stroke(); g.restore();
+      if (guardTimer[i] > 0) {
+        g.save(); g.strokeStyle="#70eaff"; g.lineWidth=6; g.shadowColor="#70eaff"; g.shadowBlur=22;
+        g.beginPath(); g.arc(b.x,b.y,isPlayerPortrait ? 72 : 58,0,6.283); g.stroke(); g.restore();
+      }
+      if (invuln[i] > 0) {
+        g.save(); g.strokeStyle="#fff"; g.lineWidth=3; g.globalAlpha=.8; g.setLineDash([8,6]);
+        g.beginPath(); g.arc(b.x,b.y,isPlayerPortrait ? 78 : 64,0,6.283); g.stroke(); g.restore();
+      }
+    }
     g.fillStyle = "#fff"; g.shadowColor = cfg.col[i]; g.shadowBlur = 36;
-    g.beginPath(); g.arc(b.x, b.y, 42, 0, 6.283); g.fill(); g.shadowBlur = 0; g.strokeStyle = cfg.col[i]; g.lineWidth = 5; g.stroke();
-    g.font = "62px " + EMO; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(cfg.e[i], b.x, b.y + 1);
+    g.beginPath(); g.arc(b.x, b.y, portraitRadius + 4, 0, 6.283); g.fill(); g.shadowBlur = 0; g.strokeStyle = cfg.col[i]; g.lineWidth = 5; g.stroke();
+    if (isPlayerPortrait) {
+      g.save(); g.beginPath(); g.arc(b.x,b.y,portraitRadius,0,6.283); g.clip();
+      g.drawImage(playerImages[cfg.playerIndex[i]],b.x-portraitRadius,b.y-portraitRadius,portraitRadius*2,portraitRadius*2); g.restore();
+      g.strokeStyle="#fff"; g.lineWidth=2; g.beginPath(); g.arc(b.x,b.y,portraitRadius,0,6.283); g.stroke();
+    } else {
+      g.font = "62px " + EMO; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(cfg.e[i], b.x, b.y + 1);
+    }
+    if (battleMode === "survival") {
+      const hp = health[i] / 100, barW = isPlayerPortrait ? 116 : 96, barY = isPlayerPortrait ? -88 : -72;
+      g.fillStyle = "rgba(0,0,0,.75)"; g.fillRect(b.x-barW/2,b.y+barY,barW,9);
+      g.fillStyle = hp > .35 ? "#54e59a" : "#ff5268"; g.fillRect(b.x-barW/2,b.y+barY,barW*hp,9);
+      g.strokeStyle = "#fff"; g.lineWidth = 1; g.strokeRect(b.x-barW/2,b.y+barY,barW,9);
+    }
     if (b.shield > 0){ g.strokeStyle = "#5ec8ff"; g.lineWidth = 4; g.globalAlpha = .6 + Math.sin(t / 120) * .3; g.beginPath(); g.arc(b.x, b.y, 52, 0, 6.283); g.stroke(); g.globalAlpha = 1; }
     if (b.freeze > 0){ g.fillStyle = "rgba(160,225,255,.6)"; g.beginPath(); g.arc(b.x, b.y, 42, 0, 6.283); g.fill(); g.font = "28px " + EMO; g.fillText("❄️", b.x + 30, b.y - 30); }
   });
@@ -400,6 +652,10 @@ function loop(t){
   if (!over) raf = requestAnimationFrame(loop);
 }
 $("start").onclick = reset; $("restart").onclick = reset; $("again").onclick = reset;
+$("attackBtn").onclick = () => useAction(0,"punch");
+$("specialBtn").onclick = () => useAction(0,"special");
+$("dashBtn").onclick = () => useAction(0,"dash");
+$("guardBtn").onclick = () => useAction(0,"guard");
 $("pause").onclick = () => { if (over) return; paused = !paused; $("pause").textContent = paused ? "▶ Resume" : "⏸ Pause"; };
 const ptr = e => { const r = cv.getBoundingClientRect(); tgt = [(e.clientX - r.left) / r.width * S, (e.clientY - r.top) / r.height * S]; };
 cv.addEventListener("pointerdown", ptr); cv.addEventListener("pointermove", ptr);
